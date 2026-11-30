@@ -1,11 +1,8 @@
 # Starling Murmuration
 
-An editor for an animated, seamlessly looping background made of a 3D grid of balls. You tune the look in
-the browser, then take it into an app as a small JavaScript module or as a video file.
+An editor for an animated, seamlessly looping particle background. You tune the look in the browser, then take it into an app as a small JavaScript module or as a video file.
 
 Live version: https://www.neybarao.com/murmuration/
-
-The earlier particle murmuration (v1) lives on the `V1` branch; `/v2/` redirects here.
 
 ## Quick start
 
@@ -56,7 +53,7 @@ Every animated value uses whole cycle counts, so the loop always returns exactly
 
 | Group | Control | What it does |
 | --- | --- | --- |
-| Effect | Effect | **Organic** (default): waves travel across the sheet with a twist around the vertical axis. **Ball Action**: a denser grid effect. Switching loads that effect's preset; colors and play state are kept. |
+| Effect | Effect | **Organic** (default): waves travel across the sheet with a twist around the vertical axis. **Grid**: a denser, more geometric motion. Switching loads that effect's preset; colors and play state are kept. |
 | View | Zoom | Camera zoom (also set with wheel or pinch). |
 | | Tilt | How far the top of the sheet leans away from the camera, from -90° to 90°. |
 | Loop | Play | Same as the Pause / Play button. |
@@ -64,7 +61,7 @@ Every animated value uses whole cycle counts, so the loop always returns exactly
 | | Screen transition | Duration of the Home ↔ Chat transition, 0 to 4000 ms. Shared by both screens. |
 | Array | Grid spacing | Distance between balls. Lower means more balls. |
 | | Ball size | Base ball size. |
-| | Max ball size | Soft cap on the on-screen diameter in CSS px, so balls passing close to the camera stop growing. Defaults: 2 px (Organic), 2.5 px (Ball Action). |
+| | Max ball size | Soft cap on the on-screen diameter in CSS px, so balls passing close to the camera stop growing. Defaults: 2 px (Organic), 2.5 px (Grid). |
 | Scatter | Scatter | Random offset applied to each ball. |
 | | Scatter motion / cycles | How far the scatter rotates over the loop, and how many times. |
 | Displace | Displace | Depth offset. |
@@ -188,7 +185,6 @@ machine still need measuring in Activity Monitor or the browser's performance pa
 | `ball-field-export.js` | Builds the downloadable `ball-field-background.js` module. |
 | `video-export.js` | Video export (frame by frame and real time) and the size list. |
 | `vendor/mp4-muxer.js` | MP4 muxer used by frame-by-frame export. |
-| `v2/index.html` | Redirect from the old `/v2/` address. |
 | `tests/ball-field-browser.cjs` | Browser tests. |
 
 ## Deploy

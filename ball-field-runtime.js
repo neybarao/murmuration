@@ -1,18 +1,18 @@
 // Starling Murmuration runtime.
-// A square grid of balls placed in 3D, bent by scatter, displace, twist and rotation, all looping
+// Particles bent by scatter, displace, twist and rotation, all looping
 // seamlessly. Every position is a closed-form function of (ball index, loop progress), so the whole
 // animation runs in the vertex shader: the CPU only updates a handful of uniforms per frame and
 // issues one instanced draw. There are no per-ball buffers; ball positions come from gl_InstanceID.
 //
-// Self-containment rule (same as v1): Download JS serializes BALL_FIELD_DEFAULTS and
+// Self-containment rule: Download JS serializes BALL_FIELD_DEFAULTS and
 // createBallFieldRuntime with Function.prototype.toString(), so this function may reference only
 // itself, BALL_FIELD_EFFECTS, BALL_FIELD_DEFAULTS and browser globals.
 
-// Each effect is a full preset. "ballAction" is a dense grid effect; "organic" has travelling waves
+// Each effect is a full preset. "ballAction" (shown as Grid) is a denser, more geometric motion; "organic" has travelling waves
 // and a twist around the vertical axis.
 const BALL_FIELD_EFFECTS = Object.freeze({
   ballAction: Object.freeze({
-    label: 'Ball Action',
+    label: 'Grid',
     zoom: 50,              // 0..100, 50 = the flat sheet covers the screen; high values put the camera inside the field
     tilt: 0,               // degrees the top of the sheet leans away before rotation
     loopLength: 30,        // seconds
@@ -67,7 +67,7 @@ const BALL_FIELD_EFFECTS = Object.freeze({
 const BALL_FIELD_DEFAULTS = Object.freeze({
   effect: 'organic',
   playing: true,
-  // Same mask as v1: fades balls in the central band of the screen (full effect between 25% and 75% of
+  // Fades balls in the central band of the screen (full effect between 25% and 75% of
   // the width, easing out to 15% and 85%). At 1, centre balls keep 5% of their opacity. Kept when
   // switching effect, like the colors.
   centerAttenuation: 0,
