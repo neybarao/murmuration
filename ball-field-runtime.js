@@ -41,21 +41,21 @@ const BALL_FIELD_EFFECTS = Object.freeze({
     // Displace and twist travel across the sheet: value = static * p + swing * sin(cycles * loop - p * 2π),
     // with p = distance from the centre line (0 in the middle, 1 at the edges). Twist turns around the
     // vertical axis.
-    zoom: 53,              // a little closer than Ball Action so the tilted sheet still reaches the edges
+    zoom: 55,              // 1.32x
     tilt: 55,
     loopLength: 30,
     gridSpacing: 2,
-    ballSize: 22,
-    maxBallSize: 7,
+    ballSize: 4,
+    maxBallSize: 2,
     scatter: 9,
     scatterMotion: 360,
     scatterCycles: 1,
-    displace: 0,
-    displaceProperty: 'centerX',
-    displaceSwing: 75,
-    displaceCycles: 1,
-    twistAngle: 6,
-    twistProperty: 'centerX',
+    displace: -99,
+    displaceProperty: 'centerY',
+    displaceSwing: 70,
+    displaceCycles: 2,
+    twistAngle: -280,
+    twistProperty: 'radius',
     twistSwing: 120,
     twistCycles: 1,
     rotationAxis: 'x',
@@ -65,16 +65,16 @@ const BALL_FIELD_EFFECTS = Object.freeze({
 });
 
 const BALL_FIELD_DEFAULTS = Object.freeze({
-  effect: 'ballAction',
+  effect: 'organic',
   playing: true,
   // Same mask as v1: fades balls in the central band of the screen (full effect between 25% and 75% of
   // the width, easing out to 15% and 85%). At 1, centre balls keep 5% of their opacity. Kept when
   // switching effect, like the colors.
   centerAttenuation: 0,
-  ...BALL_FIELD_EFFECTS.ballAction,
+  ...BALL_FIELD_EFFECTS.organic,
   colors: {
     light: { ball: '#111111', background: '#FFFFFF' },
-    dark: { ball: '#EDEDED', background: '#0E1012' }
+    dark: { ball: '#737373', background: '#0E1012' }
   }
 });
 

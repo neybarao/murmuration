@@ -1,4 +1,4 @@
-// Browser checks for the v2 Ball Field lab.
+// Browser checks for the Ball Field lab.
 // Usage: from the repo root, `node tests/ball-field-browser.cjs` (starts its own static server).
 // Needs Playwright with Chromium. Headless Chromium renders WebGL in software, so frame rates here
 // are not representative; the CPU time spent in our frame code is.
@@ -29,7 +29,7 @@ const check = (ok, label) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${label}`);
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
-    await page.goto(`${base}/v2/`);
+    await page.goto(`${base}/`);
     await page.waitForTimeout(1500);
     await page.evaluate(() => setPlaying(false));
     const s = await page.evaluate(() => runtime.stats());
@@ -108,7 +108,7 @@ const check = (ok, label) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${label}`);
     });
     console.log(`INFO: transition reported done ${settledAfter} ms after the check started`);
     const chat = await page.evaluate(() => [runtime.activeState, runtime.settings.centerAttenuation, runtime.stats().transitioning, active]);
-    check(during === true && chat[0] === 'chat' && chat[1] === 0.72 && chat[2] === false && chat[3] === 'chat', `Home to Chat transition runs and settles (${chat.join(', ')})`);
+    check(during === true && chat[0] === 'chat' && chat[1] === 0.5 && chat[2] === false && chat[3] === 'chat', `Home to Chat transition runs and settles (${chat.join(', ')})`);
     // Cross-fade path: Chat on Organic, then back to Home.
     await page.selectOption('#c-effect', 'organic');
     await page.click('[data-screen="home"]');
@@ -132,7 +132,7 @@ const check = (ok, label) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${label}`);
     await page2.goto(link);
     await page2.waitForTimeout(500);
     const restored = await page2.evaluate(() => [state.twistAngle, state.gridSpacing, states.chat.centerAttenuation]);
-    check(restored[0] === 123 && restored[1] === 7 && restored[2] === 0.72, `share link restores settings (${restored.join(', ')})`);
+    check(restored[0] === 123 && restored[1] === 7 && restored[2] === 0.5, `share link restores settings (${restored.join(', ')})`);
 
     // Download JS: module imports into an empty page and renders.
     const source = await page.evaluate(() => buildBallFieldModule({ states, transitionDuration }));
@@ -153,7 +153,7 @@ const check = (ok, label) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${label}`);
 
     // Canvas 2D fallback.
     const page4 = await browser.newPage({ viewport: { width: 960, height: 600 } });
-    await page4.goto(`${base}/v2/?renderer=canvas2d`);
+    await page4.goto(`${base}/?renderer=canvas2d`);
     await page4.waitForTimeout(800);
     const fb = await page4.evaluate(() => runtime.stats());
     check(fb.backend === 'canvas2d' && fb.drawn > 0 && fb.drawn <= 9000, `canvas2d fallback draws a capped set (${fb.drawn} of ${fb.balls})`);
@@ -161,7 +161,7 @@ const check = (ok, label) => { console.log(`${ok ? 'PASS' : 'FAIL'}: ${label}`);
 
     // Mobile layout.
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-    await mobile.goto(`${base}/v2/`);
+    await mobile.goto(`${base}/`);
     await mobile.waitForTimeout(800);
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     check(!overflow, 'no horizontal overflow at phone width');

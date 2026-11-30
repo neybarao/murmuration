@@ -3,958 +3,477 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Murmuration Lab</title>
+  <title>Ball Field Lab</title>
+  <script>
+    // Servers with clean URLs answer /murmuration without a trailing slash; relative script paths would
+    // then resolve against the site root. Add the slash so ./ball-field-runtime.js loads.
+    if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+  </script>
   <style>
     :root {
       color-scheme: light;
-      --surface: #F6F7F8;
-      --field: #FFFFFF;
-      --field-hover: #EDF0F2;
-      --ink: #16191C;
-      --muted: #59616A;
-      --line: #D3D9DE;
-      --accent: #0B6E7F;
-      --accent-ink: #FFFFFF;
-      --accent-soft: #DCEFF2;
-      --danger: #B3261E;
-      --chip: rgba(255, 255, 255, 0.92);
-      --shadow: 0 6px 20px rgba(22, 25, 28, 0.1);
-      --dur: 200ms;
-      --ease: cubic-bezier(0.65, 0, 0.35, 1);
+      --surface: #F6F7F8; --field: #FFFFFF; --field-hover: #EDF0F2; --ink: #16191C; --muted: #59616A;
+      --line: #D3D9DE; --accent: #0B6E7F; --accent-ink: #FFFFFF; --accent-soft: #DCEFF2;
+      --chip: rgba(255, 255, 255, 0.92); --shadow: 0 6px 20px rgba(22, 25, 28, 0.1);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
     }
-
     .app[data-theme="dark"] {
       color-scheme: dark;
-      --surface: #14171A;
-      --field: #1D2125;
-      --field-hover: #292E34;
-      --ink: #E9ECEF;
-      --muted: #A3ABB3;
-      --line: #343B42;
-      --accent: #5CC4D6;
-      --accent-ink: #06222A;
-      --accent-soft: #123740;
-      --danger: #FF8F86;
-      --chip: rgba(29, 33, 37, 0.92);
-      --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      --surface: #14171A; --field: #1D2125; --field-hover: #292E34; --ink: #E9ECEF; --muted: #A3ABB3;
+      --line: #343B42; --accent: #5CC4D6; --accent-ink: #06222A; --accent-soft: #123740;
+      --chip: rgba(29, 33, 37, 0.92); --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
-
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #FFFFFF;
-      overflow: hidden;
-    }
-
+    body { margin: 0; background: #FFFFFF; overflow: hidden; }
     .app {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 340px;
-      min-height: 100vh;
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 13px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 320px; height: 100dvh;
+      background: var(--surface); color: var(--ink); font-size: 13px;
     }
-
-    .app.is-panel-hidden { grid-template-columns: minmax(0, 1fr) 0; }
-
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
+    .app.is-full { grid-template-columns: minmax(0, 1fr) 0; }
+    .app.is-full .panel { visibility: hidden; padding: 0; border: 0; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .stage { position: relative; min-width: 0; overflow: hidden; isolation: isolate; touch-action: none; }
+    .hud, .actions {
+      position: absolute; top: 16px; z-index: 2; display: flex; gap: 6px; align-items: center;
+      padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--chip);
+      backdrop-filter: blur(8px); box-shadow: var(--shadow);
     }
-
-    /* Stage */
-    .stage {
-      position: relative;
-      min-width: 0;
-      height: 100vh;
-      overflow: hidden;
-      /* The runtime places its canvas at z-index -1; isolate so it stays above the stage background. */
-      isolation: isolate;
-      background: var(--field);
-      cursor: crosshair;
+    .hud { left: 16px; padding: 0 12px; min-height: 34px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .hud b { color: var(--ink); font-weight: 600; }
+    .actions { right: 16px; }
+    button {
+      min-height: 30px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent;
+      color: var(--ink); font: inherit; cursor: pointer;
     }
-
-    .brand-logo {
-      position: absolute;
-      left: 20px;
-      top: 18px;
-      z-index: 4;
-      width: 34px;
-      height: 34px;
+    button:hover { background: var(--field-hover); }
+    button.primary { background: var(--accent); color: var(--accent-ink); }
+    .panel { overflow-y: auto; border-left: 1px solid var(--line); padding: 18px 18px 40px; }
+    .panel h1 { margin: 0 0 2px; font-size: 15px; }
+    .panel .sub { margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    fieldset { margin: 0 0 12px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--line); }
+    legend { padding: 0 6px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; margin-bottom: 10px; }
+    .row label { color: var(--ink); }
+    .row output { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+    .row input[type="range"], .row select { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+    .row select, .row input[type="color"] {
+      min-height: 30px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: var(--ink); font: inherit;
+    }
+    .row input[type="color"] { width: 44px; padding: 2px; }
+    .check { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .screens { display: flex; gap: 2px; padding: 2px; margin: 0 0 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+    .screens button { flex: 1; }
+    .screens button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+    .screens-note { margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .specs-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .specs-head button { border: 1px solid var(--line); }
+    .specs { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .specs th, .specs td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .specs th { color: var(--muted); font-weight: 600; }
+    .specs td:first-child { color: var(--muted); }
+    .specs tr.is-different td { background: var(--accent-soft); color: var(--ink); }
+    .specs .group td { padding-top: 10px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: none; }
+    .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border: 1px solid var(--line); border-radius: 2px; vertical-align: -1px; }
+    .video-panel {
+      position: absolute; right: 16px; top: 60px; z-index: 3; width: min(320px, calc(100% - 32px));
+      display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+    }
+    .video-panel h2 { margin: 0; font-size: 14px; }
+    .video-panel label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+    .video-panel select { min-height: 30px; border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: var(--ink); font: inherit; }
+    .video-panel .note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .video-panel .buttons { display: flex; gap: 6px; justify-content: flex-end; }
+    .video-panel .buttons button { border: 1px solid var(--line); }
+    .video-panel progress { width: 100%; accent-color: var(--accent); }
+    .video-panel a { color: var(--accent); font-weight: 600; }
+    .video-panel .error { color: #B3261E; }
+    .app[data-theme="dark"] .video-panel .error { color: #FF8F86; }
+    .toast {
+      position: absolute; left: 50%; bottom: 20px; z-index: 3; transform: translateX(-50%); padding: 8px 14px;
+      border-radius: 9px; background: var(--ink); color: var(--surface); font-size: 12px; opacity: 0; transition: opacity .2s;
       pointer-events: none;
     }
-
-    .hud {
-      position: absolute;
-      left: 66px;
-      top: 18px;
-      z-index: 4;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      min-height: 34px;
-      padding: 0 12px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      background: var(--chip);
-      backdrop-filter: blur(8px);
-      color: var(--muted);
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-
-    .stage-actions {
-      position: absolute;
-      right: 16px;
-      top: 16px;
-      z-index: 4;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 8px;
-      max-width: calc(100% - 32px);
-    }
-
-    .segmented, .chip {
-      display: inline-flex;
-      gap: 2px;
-      padding: 2px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--chip);
-      backdrop-filter: blur(8px);
-      box-shadow: var(--shadow);
-    }
-
-    .segmented button, .chip button {
-      min-height: 30px;
-      padding: 0 13px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--ink);
-      font: inherit;
-      font-weight: 560;
-      cursor: pointer;
-    }
-
-    .segmented button:hover, .chip button:hover { background: var(--field-hover); }
-
-    .segmented button[aria-pressed="true"],
-    .chip button.is-on {
-      background: var(--accent);
-      color: var(--accent-ink);
-    }
-
-    /* Interface overlay preview */
-    .interface-overlay {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: min(78vw, 656px);
-      height: auto;
-      transform: translate(-50%, -50%);
-      opacity: 0;
-      pointer-events: none;
-      filter: drop-shadow(0 18px 44px rgba(22, 25, 28, 0.12));
-      will-change: opacity;
-      transition: opacity var(--dur) var(--ease);
-    }
-
-    .interface-overlay.is-visible { opacity: 1; }
-
-    .ai-response-layer {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      opacity: 0;
-      will-change: opacity;
-      transition: opacity var(--dur) var(--ease);
-    }
-
-    .ai-response-main {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: min(46vw, 656px);
-      max-width: calc(100% - 48px);
-      max-height: calc(100vh - 144px);
-      transform: translate(-50%, -50%);
-      object-fit: contain;
-    }
-
-    .ai-response-footer {
-      position: absolute;
-      left: 50%;
-      bottom: 24px;
-      width: min(calc(100% - 48px), 672px);
-      transform: translateX(-50%);
-    }
-
-    .app.is-ai-response .interface-overlay { opacity: 0; }
-    .app.is-ai-response .ai-response-layer.is-visible { opacity: 1; }
-
-    /* Settings panel */
-    aside {
-      height: 100vh;
-      overflow: auto;
-      border-left: 1px solid var(--line);
-      background: var(--surface);
-      padding: 18px 18px 28px;
-      transition: opacity 180ms ease-out, transform 180ms ease-out;
-    }
-
-    .app.is-panel-hidden aside {
-      opacity: 0;
-      transform: translateX(18px);
-      pointer-events: none;
-      overflow: hidden;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 650;
-      line-height: 1.2;
-    }
-
-    .context {
-      margin: 6px 0 0;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    section.group {
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
-    }
-
-    h2 {
-      margin: 0 0 10px;
-      font-size: 13px;
-      font-weight: 650;
-    }
-
-    .hint {
-      margin: 8px 0 0;
-      color: var(--muted);
-      font-size: 12px;
-      line-height: 1.4;
-    }
-
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 8px 0;
-    }
-
-    .field {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: center;
-      column-gap: 8px;
-      margin: 12px 0 0;
-    }
-
-    .field output {
-      color: var(--muted);
-      font-size: 12px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .field input[type="range"] { grid-column: 1 / -1; }
-
-    select, input[type="number"], textarea {
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--field);
-      color: var(--ink);
-      font: inherit;
-    }
-
-    select, input[type="number"] {
-      min-height: 32px;
-      padding: 0 10px;
-    }
-
-    select { min-width: 148px; }
-    input[type="number"] { width: 92px; text-align: right; }
-
-    input[type="color"] {
-      inline-size: 40px;
-      block-size: 30px;
-      padding: 2px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--field);
-      cursor: pointer;
-    }
-
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 22px;
-      margin: 0;
-      background: transparent;
-    }
-
-    input[type="range"]::-webkit-slider-runnable-track {
-      height: 4px;
-      border-radius: 2px;
-      background: var(--line);
-    }
-
-    input[type="range"]::-moz-range-track {
-      height: 4px;
-      border-radius: 2px;
-      background: var(--line);
-    }
-
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 14px;
-      height: 14px;
-      margin-top: -5px;
-      border: 2px solid var(--field);
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-
-    input[type="range"]::-moz-range-thumb {
-      width: 10px;
-      height: 10px;
-      border: 2px solid var(--field);
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-
-    .btn {
-      min-height: 32px;
-      padding: 0 14px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--field);
-      color: var(--ink);
-      font: inherit;
-      font-weight: 560;
-      cursor: pointer;
-    }
-
-    .btn:hover { background: var(--field-hover); }
-    .btn:active { transform: translateY(1px); }
-
-    .btn.primary {
-      border-color: var(--accent);
-      background: var(--accent);
-      color: var(--accent-ink);
-    }
-
-    .btn.primary:hover { filter: brightness(1.08); }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    textarea {
-      display: block;
-      width: 100%;
-      min-height: 170px;
-      resize: vertical;
-      padding: 10px;
-      font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-
-    .link-field {
-      width: 100%;
-      margin-top: 10px;
-      min-height: 32px;
-      padding: 0 10px;
-      border: 1px solid var(--line);
-      border-radius: 8px;
-      background: var(--field);
-      color: var(--ink);
-      font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-
-    .status {
-      min-height: 18px;
-      margin: 10px 0 0;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .status.is-error { color: var(--danger); }
-
-    @media (prefers-reduced-motion: reduce) {
-      * { transition-duration: 0.01ms !important; }
-    }
-
-    @media (max-width: 900px) {
-      body { overflow: auto; }
-      .app { grid-template-columns: 1fr; }
-      .app.is-panel-hidden { grid-template-columns: 1fr; }
-      .stage { height: 58vh; }
-      .interface-overlay { width: min(88vw, 560px); }
-      .ai-response-main { width: min(88vw, 656px); max-height: calc(58vh - 100px); }
-      .ai-response-footer { bottom: 16px; width: min(calc(100% - 32px), 672px); }
-      .hud { left: 64px; }
-      aside {
-        height: auto;
-        border-left: 0;
-        border-top: 1px solid var(--line);
-      }
-      .app.is-panel-hidden aside { display: none; }
-    }
-
-    @media (max-width: 480px) {
-      .hud { display: none; }
-      .stage-actions { top: 60px; }
+    .toast.is-visible { opacity: 1; }
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: 55dvh 1fr; }
+      .app.is-full { grid-template-columns: 1fr; grid-template-rows: 1fr 0; }
+      .panel { border-left: 0; border-top: 1px solid var(--line); }
+      .hud { top: auto; bottom: 12px; left: 12px; }
+      .actions { right: 12px; top: 12px; }
     }
   </style>
 </head>
 <body>
-  <main class="app" id="app" data-theme="light">
-    <section class="stage" aria-label="Effect preview">
-      <div id="murmuration" aria-hidden="true"></div>
-      <img class="brand-logo" src="assets/animated-logo.svg" alt="Animated brand logo">
-      <img class="interface-overlay is-visible" id="interfaceOverlay" src="assets/nsiq-overlay-light.svg" alt="Interface overlay preview">
-      <div class="ai-response-layer" id="aiResponseLayer" aria-hidden="true">
-        <img class="ai-response-main" src="assets/ai-response-main.svg" alt="">
-        <img class="ai-response-footer" src="assets/ai-response-footer.svg" alt="">
+  <div class="app" id="app" data-theme="light">
+    <main class="stage" id="stage" aria-label="Ball field preview">
+      <div class="hud" id="hud" aria-live="off"></div>
+      <div class="actions">
+        <button type="button" id="fullBtn" aria-pressed="false">Full screen</button>
+        <button type="button" id="playBtn">Pause</button>
+        <button type="button" id="themeBtn">Dark</button>
+        <button type="button" id="linkBtn">Copy link</button>
+        <button type="button" id="videoBtn" aria-expanded="false" aria-controls="videoPanel">Export video</button>
+        <button type="button" id="downloadBtn" class="primary">Download JS</button>
       </div>
-      <div class="hud"><span class="dot"></span><span id="readout">16,000 particles</span></div>
-      <div class="stage-actions">
-        <div class="segmented" role="group" aria-label="Screen">
-          <button id="homeBtn" type="button" aria-pressed="true">Home</button>
-          <button id="chatBtn" type="button" aria-pressed="false">Chat</button>
+      <form class="video-panel" id="videoPanel" hidden>
+        <h2>Export video</h2>
+        <p class="note">One loop of the selected screen, background only, in the current theme.</p>
+        <label>Method
+          <select id="videoMethod">
+            <option value="frames">Frame by frame (WebCodecs, MP4)</option>
+            <option value="realtime">Real time (MediaRecorder)</option>
+          </select>
+        </label>
+        <label>Size <select id="videoSize"></select></label>
+        <label>Frame rate
+          <select id="videoFps"><option value="30">30 fps</option><option value="60">60 fps</option></select>
+        </label>
+        <p class="note" id="videoInfo"></p>
+        <progress id="videoProgress" max="1" value="0" hidden></progress>
+        <p class="note" id="videoResult" role="status"></p>
+        <div class="buttons">
+          <button type="button" id="videoClose">Close</button>
+          <button type="submit" id="videoStart" class="primary">Export</button>
         </div>
-        <div class="segmented" role="group" aria-label="Theme">
-          <button id="lightBtn" type="button" aria-pressed="true">Light</button>
-          <button id="darkBtn" type="button" aria-pressed="false">Dark</button>
-        </div>
-        <div class="chip"><button id="overlayToggle" class="is-on" type="button" aria-pressed="true">Overlay</button></div>
-        <div class="chip"><button id="panelToggle" type="button" aria-controls="settingsPanel" aria-expanded="true">Hide panel</button></div>
+      </form>
+      <div class="toast" id="toast" role="status"></div>
+    </main>
+    <aside class="panel">
+      <h1>Ball Field Lab</h1>
+      <p class="sub">Every animated value uses whole cycle counts, so the loop returns exactly to its start. Scroll or pinch over the preview to zoom.</p>
+      <div class="screens" role="group" aria-label="Screen">
+        <button type="button" data-screen="home" aria-pressed="true">Home</button>
+        <button type="button" data-screen="chat" aria-pressed="false">Chat</button>
       </div>
-    </section>
-
-    <aside id="settingsPanel">
-      <h1>Murmuration Lab</h1>
-      <p class="context" id="editingContext">Editing Home, light theme</p>
-
-      <section class="group">
-        <h2>Formation</h2>
-        <div class="row">
-          <label for="shape">Shape</label>
-          <select id="shape">
-            <option value="ridge">Ridge</option>
-            <option value="wave">Wave</option>
-            <option value="arch">Arch</option>
-            <option value="vortex">Vortex</option>
-            <option value="veil">Veil</option>
-            <option value="spiral">Spiral</option>
-            <option value="circle">Circle</option>
-            <option value="flock">Flock</option>
-            <option value="swoop">Swoop</option>
-            <option value="split-flock">Split flock</option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="axis">Axis</label>
-          <select id="axis">
-            <option value="horizontal">Horizontal</option>
-            <option value="vertical">Vertical</option>
-            <option value="diagonal">Diagonal</option>
-          </select>
-        </div>
-        <div id="formationControls"></div>
-      </section>
-
-      <section class="group">
-        <h2>Motion</h2>
-        <div id="motionControls"></div>
-      </section>
-
-      <section class="group">
-        <h2>Look</h2>
-        <div id="lookControls"></div>
-      </section>
-
-      <section class="group">
-        <h2>Colors</h2>
-        <div class="row"><label for="particleColor">Particles</label><input type="color" id="particleColor" value="#C2C2C2"></div>
-        <div class="row"><label for="backgroundColor">Background</label><input type="color" id="backgroundColor" value="#FFFFFF"></div>
-        <p class="hint" id="colorHint">Saved for Home in the light theme.</p>
-      </section>
-
-      <section class="group">
-        <h2>Transition</h2>
-        <div class="row">
-          <label for="transitionDuration">Duration (ms)</label>
-          <input id="transitionDuration" type="number" min="0" max="5000" step="50" value="200" inputmode="numeric">
-        </div>
-        <p class="hint">Applies to every screen and is saved with the config.</p>
-      </section>
-
-      <section class="group">
-        <h2>Handoff</h2>
-        <textarea id="exportCode" spellcheck="false" aria-label="Integration snippet" readonly></textarea>
-        <div class="actions">
-          <button id="copyBtn" class="btn primary" type="button">Copy</button>
-          <button id="downloadBtn" class="btn" type="button">Download JS</button>
-          <button id="copyPreviewBtn" class="btn" type="button">Copy preview link</button>
-        </div>
-        <input id="linkField" class="link-field" type="text" readonly hidden aria-label="Preview link">
-        <p class="status" id="status" role="status" aria-live="polite"></p>
-      </section>
+      <p class="screens-note">The controls edit the selected screen. Switching screens plays the transition the app will use.</p>
+      <div id="controls"></div>
+      <button type="button" id="resetBtn">Reset this screen</button>
+      <fieldset>
+        <legend>Specs</legend>
+        <div class="specs-head"><span class="screens-note" style="margin:0">Highlighted rows differ between screens.</span><button type="button" id="copySpecsBtn">Copy specs</button></div>
+        <table class="specs" id="specs"></table>
+      </fieldset>
     </aside>
-  </main>
+  </div>
 
-  <!-- Filled in by tools/build-artifact.cjs for the hosted page; both stay empty when run locally. -->
-  <script type="application/json" id="savedConfig"></script>
-  <script type="text/plain" id="pageTemplate"></script>
-  <script src="./particle-renderer.js"></script>
-  <script src="./murmuration-runtime.js"></script>
-  <script src="./murmuration-export.js"></script>
+  <script src="./ball-field-runtime.js"></script>
+  <script src="./ball-field-export.js"></script>
+  <script src="./vendor/mp4-muxer.js"></script>
+  <script src="./video-export.js"></script>
   <script>
-    const el = id => document.getElementById(id);
-    const stage = el("murmuration");
-    const app = el("app");
-    const readout = el("readout");
-    const exportCode = el("exportCode");
-    const status = el("status");
-    const interfaceOverlay = el("interfaceOverlay");
-    const aiResponseLayer = el("aiResponseLayer");
-    const overlayToggle = el("overlayToggle");
-    const panelToggle = el("panelToggle");
-    const homeBtn = el("homeBtn");
-    const chatBtn = el("chatBtn");
-    const lightBtn = el("lightBtn");
-    const darkBtn = el("darkBtn");
-    const copyBtn = el("copyBtn");
-    const downloadBtn = el("downloadBtn");
-    const copyPreviewBtn = el("copyPreviewBtn");
-    const transitionInput = el("transitionDuration");
-    const linkField = el("linkField");
-
-    // Only these parameters are part of a saved state, the exported config and the share link.
-    // Everything else the runtime supports keeps its built-in default.
-    const controlGroups = [
-      { target: "formationControls", controls: [
-        ["formationScale", "Scale", 0.7, 1.8, 0.01],
-        ["spread", "Spread", 0.35, 1.4, 0.01],
-        ["scatter", "Scatter", 0, 1.2, 0.01],
-        ["crest", "Crest", 0.1, 1.1, 0.01],
-        ["rotation", "Rotation", -35, 35, 1]
-      ] },
-      { target: "motionControls", controls: [
-        ["speed", "Speed", 0, 2, 0.01],
-        ["particles", "Particles", 2000, 32000, 1000]
-      ] },
-      { target: "lookControls", controls: [
-        ["particleSize", "Particle size", 0.35, 1.8, 0.01],
-        ["fade", "Trail", 0.04, 0.5, 0.01],
-        ["centerAttenuation", "Center attenuation", 0, 1, 0.01],
-        ["depth", "Depth", 0, 1, 0.01],
-        ["grain", "Grain", 0, 1, 0.01]
-      ] }
+    const PROPERTY_OPTIONS = [['x', 'X axis'], ['y', 'Y axis'], ['centerX', 'Center-X'], ['centerY', 'Center-Y'], ['radius', 'Radius'], ['random', 'Random'], ['diamond', 'Diamond'], ['rectangle', 'Rectangle'], ['fastTop', 'Fast top']];
+    const AXIS_OPTIONS = [['x', 'X'], ['y', 'Y'], ['z', 'Z'], ['xy', 'XY'], ['xz', 'XZ'], ['yz', 'YZ'], ['xyz', 'XYZ']];
+    const EFFECT_OPTIONS = Object.entries(BALL_FIELD_EFFECTS).map(([key, preset]) => [key, preset.label]);
+    const SECTIONS = [
+      ['Effect', [['effect', 'Effect', EFFECT_OPTIONS]]],
+      ['View', [['zoom', 'Zoom', 0, 100, 0.5, v => (2 ** ((v - 50) / 12.5)).toFixed(2) + '×'], ['tilt', 'Tilt', -90, 90, 1, '°']]],
+      ['Loop', [['playing', 'Play', 'check'], ['loopLength', 'Loop length', 1, 60, 0.5, 's'], ['transitionDuration', 'Screen transition', 0, 4000, 50, ' ms']]],
+      ['Array', [['gridSpacing', 'Grid spacing', 2, 40, 1], ['ballSize', 'Ball size', 1, 200, 1], ['maxBallSize', 'Max ball size', 1, 40, 0.5, ' px']]],
+      ['Scatter', [['scatter', 'Scatter', 0, 300, 0.5], ['scatterMotion', 'Scatter motion', -720, 720, 1, '°'], ['scatterCycles', 'Scatter motion cycles', -4, 4, 1, '×']]],
+      ['Displace', [['displace', 'Displace', -600, 600, 1], ['displaceProperty', 'Displace property', PROPERTY_OPTIONS], ['displaceSwing', 'Displace swing', 0, 600, 1], ['displaceCycles', 'Displace cycles', 0, 8, 1, '×']]],
+      ['Twist', [['twistAngle', 'Twist angle', -720, 720, 1, '°'], ['twistProperty', 'Twist property', PROPERTY_OPTIONS], ['twistSwing', 'Twist swing', 0, 720, 1, '°'], ['twistCycles', 'Twist cycles', 0, 8, 1, '×']]],
+      ['Rotation', [['rotationAxis', 'Rotation axis', AXIS_OPTIONS], ['rotation', 'Rotation', -360, 360, 0.1, '°'], ['rotationCycles', 'Rotation cycles', -4, 4, 1, '×']]],
+      ['Look', [['centerAttenuation', 'Center attenuation', 0, 1, 0.01], ['ball', 'Ball', 'color'], ['background', 'Background', 'color']]]
     ];
-    const controls = controlGroups.flatMap(group => group.controls);
-    const SHAPES = ["ridge", "wave", "arch", "vortex", "veil", "spiral", "circle", "flock", "swoop", "split-flock"];
-    const AXES = ["horizontal", "vertical", "diagonal"];
-    const THEMES = ["light", "dark"];
-    const COLOR_KEYS = ["particleColor", "backgroundColor"];
-    const THEME_COLORS = {
-      light: { particleColor: "#C2C2C2", backgroundColor: "#FFFFFF" },
-      dark: { particleColor: "#737373", backgroundColor: "#000000" }
+    const $ = id => document.getElementById(id);
+    const app = $('app'), stage = $('stage');
+    const clone = value => JSON.parse(JSON.stringify(value));
+
+    function readLink() {
+      try {
+        const raw = new URLSearchParams(location.hash.slice(1)).get('s');
+        if (!raw) return {};
+        return JSON.parse(decodeURIComponent(escape(atob(raw.replace(/-/g, '+').replace(/_/g, '/')))));
+      } catch { return {}; }
+    }
+    const linked = readLink();
+    let theme = linked.theme === 'dark' ? 'dark' : 'light';
+    const withDefaults = saved => {
+      const out = { ...clone(BALL_FIELD_DEFAULTS), ...(saved || {}) };
+      out.colors = { light: { ...BALL_FIELD_DEFAULTS.colors.light, ...(saved && saved.colors && saved.colors.light) }, dark: { ...BALL_FIELD_DEFAULTS.colors.dark, ...(saved && saved.colors && saved.colors.dark) } };
+      return out;
     };
-    const PUBLIC_KEYS = ["shape", "axis", ...controls.map(([key]) => key)];
-    // Names stay "information"/"response" internally so links created before this version still load.
-    const STATE_LABELS = { information: "Home", response: "Chat" };
-    const CHAT_DIFFERENCES = { formationScale: 1.35, spread: 1.15, scatter: 0.62, fade: 0.18, centerAttenuation: 0 };
+    // Home and Chat. Chat starts as Home with the centre faded, since chat content sits in the middle.
+    // Older links carried one `settings` object: it becomes Home.
+    const states = linked.states
+      ? { home: withDefaults(linked.states.home), chat: withDefaults(linked.states.chat) }
+      : { home: withDefaults(linked.settings), chat: { ...withDefaults(linked.settings), centerAttenuation: 0.5 } };
+    let transitionDuration = Number.isFinite(linked.transitionDuration) ? linked.transitionDuration : 1200;
+    let active = linked.active === 'chat' ? 'chat' : 'home';
+    let state = states[active];
+    const params = new URLSearchParams(location.search);
 
-    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-    const isHex = value => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+    const runtime = createBallFieldRuntime(stage, {
+      states, initialState: active, transitionDuration, theme, respectReducedMotion: false,
+      renderer: params.get('renderer') === 'canvas2d' ? 'canvas2d' : 'webgl2',
+      onFrame: s => { hudStats = s; }
+    });
+    let hudStats = runtime.stats();
+    setInterval(() => {
+      const s = hudStats;
+      $('hud').innerHTML = `<b>${s.balls.toLocaleString('en-US')}</b> balls · <b>${s.playing ? s.fps.toFixed(0) : '–'}</b> fps · ${s.frameCpu.toFixed(2)} ms cpu · ${s.backend}${s.drawn < s.balls ? ` (${s.drawn.toLocaleString('en-US')} drawn)` : ''}`;
+    }, 250);
 
-    function makeState(overrides = {}) {
-      const source = { ...MURMURATION_DEFAULTS, ...overrides };
-      return {
-        ...Object.fromEntries(PUBLIC_KEYS.map(key => [key, source[key]])),
-        colors: { light: { ...THEME_COLORS.light }, dark: { ...THEME_COLORS.dark } }
-      };
+    const inputs = {};
+    function format(def, value) {
+      const unit = def[5];
+      if (typeof unit === 'function') return unit(value);
+      return `${Number(value)}${unit || ''}`;
     }
-
-    // Accepts anything decoded from a link and returns a complete, in-range state.
-    function sanitizeState(raw, base, legacyTheme) {
-      const next = { ...base, colors: { light: { ...base.colors.light }, dark: { ...base.colors.dark } } };
-      if (!raw || typeof raw !== "object") return next;
-      controls.forEach(([key, , min, max]) => {
-        if (typeof raw[key] === "number" && Number.isFinite(raw[key])) next[key] = clamp(raw[key], min, max);
-      });
-      if (SHAPES.includes(raw.shape)) next.shape = raw.shape;
-      if (AXES.includes(raw.axis)) next.axis = raw.axis;
-      THEMES.forEach(name => COLOR_KEYS.forEach(key => {
-        if (isHex(raw.colors?.[name]?.[key])) next.colors[name][key] = raw.colors[name][key];
-      }));
-      // Links from before per-theme colors stored one flat pair, for whichever theme was active.
-      if (!raw.colors && legacyTheme) COLOR_KEYS.forEach(key => {
-        if (isHex(raw[key])) next.colors[legacyTheme][key] = raw[key];
-      });
-      return next;
-    }
-
-    let theme = "light";
-    let overlayVisible = true;
-    let transitionDuration = 200;
-    let activeState = "information";
-    const states = {
-      information: makeState(),
-      response: makeState(CHAT_DIFFERENCES)
-    };
-
-    function sharedPreviewState() {
-      return { version: 3, activeState, theme, overlay: overlayVisible, transitionDuration, states };
-    }
-
-    function encodeSettings() {
-      const bytes = new TextEncoder().encode(JSON.stringify(sharedPreviewState()));
-      let binary = "";
-      bytes.forEach(byte => { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-
-    function decodeSettings(value) {
-      const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-      const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
-      const bytes = Uint8Array.from(atob(padded), char => char.charCodeAt(0));
-      return JSON.parse(new TextDecoder().decode(bytes));
-    }
-
-    function getPreviewUrl() {
-      const url = new URL(location.href);
-      url.searchParams.set("config", encodeSettings());
-      return url.toString();
-    }
-
-    function updatePreviewUrl() {
-      history.replaceState(null, "", getPreviewUrl());
-    }
-
-    // A malformed link never blocks the editor: anything unreadable falls back to the defaults.
-    function applyShared(shared) {
-      if (!shared || typeof shared !== "object") throw new Error("Not a config object");
-      if (shared.theme === "dark") theme = "dark";
-      if (typeof shared.overlay === "boolean") overlayVisible = shared.overlay;
-      if (typeof shared.transitionDuration === "number" && Number.isFinite(shared.transitionDuration)) {
-        transitionDuration = clamp(shared.transitionDuration, 0, 5000);
-      }
-      const legacyTheme = shared.version === 3 ? null : theme;
-      const source = shared.states && typeof shared.states === "object" ? shared.states : { information: shared };
-      Object.keys(states).forEach(name => {
-        states[name] = sanitizeState(source[name], states[name], legacyTheme);
-      });
-      if (Object.prototype.hasOwnProperty.call(states, shared.activeState)) activeState = shared.activeState;
-    }
-
-    // A link's ?config wins. Otherwise a hosted page opens with the config saved into it.
-    function loadSharedConfig() {
-      try {
-        const encoded = new URLSearchParams(location.search).get("config");
-        if (encoded) return applyShared(decodeSettings(encoded));
-        const saved = (el("savedConfig").textContent || "").trim();
-        if (saved) applyShared(JSON.parse(saved));
-      } catch (error) {
-        console.warn("Could not load shared murmuration config.", error);
-      }
-    }
-
-    // Hosted pages sit in a frame that drops the address bar's query string, so a link with ?config
-    // cannot carry the settings. There the settings are saved into the page itself and the link
-    // is the page's own address.
-    const hostedUrl = () => document.querySelector('meta[name="published-url"]')?.content || "";
-    // The template travels inside a script element, so a closing script tag and an HTML comment opener are stored disguised.
-    const unescapeTemplate = text => text.replace(/<@\/script/g, "</script").replace(new RegExp("<@" + "!--", "g"), "<!" + "--");
-    const escapeTemplate = text => text.replace(/<\/script/g, "<@" + "/script").replace(new RegExp("<" + "!--", "g"), "<@" + "!--");
-    const hostedTemplate = () => unescapeTemplate(el("pageTemplate").textContent);
-    const SKELETON_HEAD = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>\n';
-    const SAVED_EMPTY = '<script type="application/json" id="savedConfig"></' + 'script>';
-    const TEMPLATE_EMPTY = '<script type="text/plain" id="pageTemplate"></' + 'script>';
-
-    function hostedDocument() {
-      const template = hostedTemplate();
-      const json = JSON.stringify(sharedPreviewState()).replace(/</g, "\\u003c");
-      const saved = '<script type="application/json" id="savedConfig">' + json + '</' + 'script>';
-      const holder = '<script type="text/plain" id="pageTemplate">' + escapeTemplate(template) + '</' + 'script>';
-      // Function replacers keep "$" in the template from being read as replacement patterns.
-      const page = template.replace(SAVED_EMPTY, () => saved).replace(TEMPLATE_EMPTY, () => holder);
-      return SKELETON_HEAD + page + "\n</body></html>";
-    }
-
-    async function savePreviewLink() {
-      let publisher = null;
-      try { publisher = window.claude && window.claude.use ? await window.claude.use("artifact") : null; } catch (error) { publisher = null; }
-      if (!publisher || !hostedUrl() || !hostedTemplate().trim()) return copyText(getPreviewUrl(), "Preview link", linkField);
-      // Copy first: publishing reloads the page, and a copy needs this click to still be in effect.
-      await copyText(hostedUrl(), "Preview link", linkField);
-      announce("Saving your settings into the link...");
-      try {
-        await publisher.publish(hostedDocument());
-      } catch (error) {
-        const code = error && error.code;
-        announce(code === "not_writer" || code === "not_granted"
-          ? "Only editors of this page can save settings into the link."
-          : "Could not save the settings into the link. Try again.", true);
-      }
-    }
-
-    function exportPayload() {
-      return { states: { home: states.information, chat: states.response }, transitionDuration, theme };
-    }
-
-    const refreshExport = () => { exportCode.value = buildMurmurationSnippet(exportPayload()); };
-    const exportedModule = () => buildMurmurationModule(exportPayload());
-    const commit = () => { refreshExport(); updatePreviewUrl(); };
-
-    let statusTimer = 0;
-    function announce(message, isError = false) {
-      status.textContent = message;
-      status.classList.toggle("is-error", isError);
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => {
-        status.textContent = "";
-        status.classList.toggle("is-error", false);
-      }, 2600);
-    }
-
-    // Clipboard access can be blocked inside an embedded frame, so fall back to a selection copy and,
-    // as a last resort, show the text in a field the person can copy by hand.
-    function legacyCopy(text) {
-      const area = document.createElement("textarea");
-      area.value = text;
-      area.setAttribute("readonly", "");
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.appendChild(area);
-      area.select();
-      let done = false;
-      try { done = document.execCommand("copy"); } catch (error) { done = false; }
-      area.remove();
-      return done;
-    }
-
-    async function copyText(text, label, field) {
-      if (field) { field.hidden = true; }
-      let done = false;
-      try {
-        await navigator.clipboard.writeText(text);
-        done = true;
-      } catch (error) {
-        done = legacyCopy(text);
-      }
-      if (done) {
-        announce(`${label} copied.`);
-        return;
-      }
-      if (field) {
-        field.value = text;
-        field.hidden = false;
-        field.focus();
-        field.select();
-      }
-      announce(`The browser blocked copying. Select the ${label.toLowerCase()} below and copy it.`, true);
-    }
-
-    async function saveModule() {
-      const source = exportedModule();
-      let saver = null;
-      try { saver = window.claude && window.claude.use ? await window.claude.use("downloads") : null; } catch (error) { saver = null; }
-      if (saver) {
-        // The published page cannot trigger a browser download; the platform asks the viewer instead,
-        // and only accepts certain extensions, so the file is saved as .txt to rename to .js.
-        try {
-          await saver.save({ filename: "murmuration-background.js.txt", data: source });
-          announce("Saved murmuration-background.js.txt. Rename it to murmuration-background.js.");
-        } catch (error) {
-          if (!error || error.code !== "declined") announce("Could not save the file. Use Copy for the snippet instead.", true);
+    function buildControls() {
+      const root = $('controls');
+      for (const [title, defs] of SECTIONS) {
+        const fs = document.createElement('fieldset');
+        fs.innerHTML = `<legend>${title}</legend>`;
+        for (const def of defs) {
+          const [key, label, a] = def;
+          const id = `c-${key}`;
+          let wrap;
+          if (a === 'check') {
+            wrap = document.createElement('label'); wrap.className = 'check';
+            wrap.innerHTML = `<input type="checkbox" id="${id}"> ${label}`;
+          } else {
+            wrap = document.createElement('div'); wrap.className = 'row';
+            if (Array.isArray(a)) {
+              wrap.innerHTML = `<label for="${id}">${label}</label><span></span><select id="${id}">${a.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select>`;
+            } else if (a === 'color') {
+              wrap.innerHTML = `<label for="${id}">${label}</label><input type="color" id="${id}">`;
+            } else {
+              wrap.innerHTML = `<label for="${id}">${label}</label><output id="${id}-out"></output><input type="range" id="${id}" min="${a}" max="${def[3]}" step="${def[4]}">`;
+            }
+          }
+          fs.appendChild(wrap);
+          const input = wrap.querySelector('input,select');
+          inputs[key] = { def, input };
+          input.addEventListener('input', () => onInput(key));
         }
-        return;
+        root.appendChild(fs);
       }
-      const blob = new Blob([source], { type: "text/javascript" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "murmuration-background.js";
-      link.click();
-      URL.revokeObjectURL(url);
-      announce("Downloaded murmuration-background.js.");
     }
-
-    function controlMarkup(group) {
-      return group.controls.map(([key, label, min, max, step]) => `
-        <div class="field">
-          <label for="${key}">${label}</label>
-          <output id="${key}Value" for="${key}"></output>
-          <input type="range" id="${key}" min="${min}" max="${max}" step="${step}">
-        </div>`).join("");
+    function onInput(key) {
+      const { def, input } = inputs[key];
+      if (key === 'transitionDuration') {
+        transitionDuration = Number(input.value); runtime.transitionDuration = transitionDuration;
+        $(`c-${key}-out`).textContent = format(def, transitionDuration); scheduleLink(); return;
+      }
+      if (key === 'playing') { setPlaying(input.checked); return; }
+      if (def[2] === 'color') state.colors[theme][key] = input.value;
+      else if (key === 'effect') { applyEffect(input.value); return; }
+      else if (Array.isArray(def[2])) state[key] = input.value;
+      else { state[key] = Number(input.value); $(`c-${key}-out`).textContent = format(def, state[key]); }
+      runtime.update(state);
+      scheduleLink(); scheduleSpecs();
     }
-
     function syncControls() {
-      const state = states[activeState];
-      const modeName = STATE_LABELS[activeState];
+      for (const [key, { def, input }] of Object.entries(inputs)) {
+        if (key === 'transitionDuration') { input.value = transitionDuration; $(`c-${key}-out`).textContent = format(def, transitionDuration); }
+        else if (def[2] === 'check') input.checked = !!state[key];
+        else if (def[2] === 'color') input.value = state.colors[theme][key];
+        else { input.value = state[key]; const out = $(`c-${key}-out`); if (out) out.textContent = format(def, state[key]); }
+      }
+      syncPlay();
+      document.querySelectorAll('[data-screen]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.screen === active)));
+      scheduleSpecs();
+    }
+    function setPlaying(on) {
+      states.home.playing = states.chat.playing = on;
+      if (on) runtime.play(); else runtime.pause();
+      syncControls(); scheduleLink();
+    }
+    function selectScreen(name) {
+      if (name === active) return;
+      active = name; state = states[name];
+      runtime.transitionTo(name);
+      syncControls(); scheduleLink();
+    }
+    document.querySelectorAll('[data-screen]').forEach(b => b.addEventListener('click', () => selectScreen(b.dataset.screen)));
+    function syncPlay() { $('playBtn').textContent = state.playing ? 'Pause' : 'Play'; }
+    function applyTheme() {
       app.dataset.theme = theme;
-      app.style.setProperty("--dur", `${transitionDuration}ms`);
-      interfaceOverlay.src = theme === "dark" ? "assets/nsiq-overlay-dark.svg" : "assets/nsiq-overlay-light.svg";
-      interfaceOverlay.classList.toggle("is-visible", overlayVisible);
-      aiResponseLayer.classList.toggle("is-visible", overlayVisible);
-      aiResponseLayer.setAttribute("aria-hidden", String(!overlayVisible));
-      overlayToggle.classList.toggle("is-on", overlayVisible);
-      overlayToggle.setAttribute("aria-pressed", String(overlayVisible));
-      homeBtn.setAttribute("aria-pressed", String(activeState === "information"));
-      chatBtn.setAttribute("aria-pressed", String(activeState === "response"));
-      lightBtn.setAttribute("aria-pressed", String(theme === "light"));
-      darkBtn.setAttribute("aria-pressed", String(theme === "dark"));
-      transitionInput.value = transitionDuration;
-      el("shape").value = state.shape;
-      el("axis").value = state.axis;
-      controls.forEach(([key]) => {
-        el(key).value = state[key];
-        el(`${key}Value`).textContent = state[key];
-      });
-      COLOR_KEYS.forEach(key => { el(key).value = state.colors[theme][key]; });
-      el("editingContext").textContent = `Editing ${modeName}, ${theme} theme`;
-      el("colorHint").textContent = `Saved for ${modeName} in the ${theme} theme.`;
-    }
-
-    function updateReadout() {
-      const count = bg.activeParticles;
-      const requested = states[activeState].particles;
-      readout.textContent = count === requested
-        ? `${count.toLocaleString("en-US")} particles`
-        : `${count.toLocaleString("en-US")} active / ${requested.toLocaleString("en-US")}`;
-    }
-
-    // Each screen keeps its own settings and colors. Switching never rewrites either one: the runtime
-    // simply regroups the flock toward the saved destination.
-    function setActiveState(name) {
-      if (name === activeState) return;
-      activeState = name;
-      app.classList.toggle("is-ai-response", name === "response");
-      bg.setState(name, states[name]);
-      bg.transitionTo(name, transitionDuration);
+      $('themeBtn').textContent = theme === 'dark' ? 'Light' : 'Dark';
+      runtime.setTheme(theme);
       syncControls();
-      updateReadout();
-      commit();
     }
 
-    // Light and dark palettes are stored separately per screen, so toggling the theme only chooses which
-    // pair is shown and edited.
-    function setTheme(next) {
-      if (next === theme) return;
-      theme = next;
-      bg.setState(activeState, states[activeState]);
-      bg.setTheme(theme);
-      syncControls();
-      commit();
+    let linkTimer = 0;
+    function shareUrl() {
+      const json = JSON.stringify({ v: 2, theme, active, transitionDuration, states });
+      const encoded = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return `${location.origin}${location.pathname}${location.search}#s=${encoded}`;
+    }
+    function scheduleLink() {
+      clearTimeout(linkTimer);
+      linkTimer = setTimeout(() => { try { history.replaceState(null, '', shareUrl()); } catch {} }, 300);
+    }
+    function toast(text) {
+      const el = $('toast'); el.textContent = text; el.classList.add('is-visible');
+      clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('is-visible'), 1600);
     }
 
-    controlGroups.forEach(group => { el(group.target).innerHTML = controlMarkup(group); });
-    loadSharedConfig();
-    app.classList.toggle("is-ai-response", activeState === "response");
+    $('fullBtn').onclick = () => {
+      const full = app.classList.toggle('is-full');
+      $('fullBtn').setAttribute('aria-pressed', String(full));
+      $('fullBtn').textContent = full ? 'Show controls' : 'Full screen';
+    };
+    $('playBtn').onclick = () => setPlaying(!state.playing);
+    $('themeBtn').onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(); scheduleLink(); };
+    // Switching effect loads that effect's preset; colors and play state stay as they are.
+    function applyEffect(name) {
+      const preset = { ...BALL_FIELD_EFFECTS[name] || BALL_FIELD_EFFECTS.ballAction };
+      delete preset.label;
+      state = states[active] = { ...state, ...preset, effect: name };
+      runtime.update(state); syncControls(); scheduleLink();
+    }
+    $('resetBtn').onclick = () => applyEffect(state.effect);
+    $('linkBtn').onclick = async () => {
+      try { await navigator.clipboard.writeText(shareUrl()); toast('Link copied'); }
+      catch { toast('Copy failed: use the address bar'); }
+    };
+    $('downloadBtn').onclick = () => {
+      const blob = new Blob([buildBallFieldModule({ states, transitionDuration })], { type: 'text/javascript' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'ball-field-background.js';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast('Downloaded ball-field-background.js');
+    };
 
-    // The editor owns the saved states. The runtime works on copies and is driven through its public
-    // API only (update, setState, setTheme, transitionTo, clear), exactly like an integrator.
-    const bg = createMurmurationRuntime(stage, {
-      states,
-      initialState: activeState,
-      transitionDuration,
-      theme,
-      renderer: new URLSearchParams(location.search).get("renderer") || "webgl2"
+    // Specs: every control for Home and Chat side by side, with rows that differ highlighted.
+    function specValue(def, screen) {
+      const [key, , a] = def;
+      if (a === 'color') return { light: screen.colors.light[key], dark: screen.colors.dark[key] };
+      if (Array.isArray(a)) return (a.find(([v]) => v === screen[key]) || [, screen[key]])[1];
+      if (a === 'check') return screen[key] ? 'On' : 'Off';
+      return format(def, screen[key]);
+    }
+    function specRows() {
+      const rows = [];
+      for (const [title, defs] of SECTIONS) {
+        const items = defs.filter(def => !['playing', 'transitionDuration'].includes(def[0]));
+        if (!items.length) continue;
+        rows.push({ group: title });
+        for (const def of items) {
+          const home = specValue(def, states.home), chat = specValue(def, states.chat);
+          if (def[2] === 'color') {
+            for (const mode of ['light', 'dark']) rows.push({ label: `${def[1]} (${mode})`, home: home[mode], chat: chat[mode], color: true });
+          } else rows.push({ label: def[1], home, chat });
+        }
+      }
+      rows.push({ group: 'Transition' }, { label: 'Screen transition', home: `${transitionDuration} ms`, chat: `${transitionDuration} ms` });
+      return rows;
+    }
+    const escapeHtml = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const cell = (v, color) => color ? `<span class="swatch" style="background:${escapeHtml(v)}"></span>${escapeHtml(String(v).toUpperCase())}` : escapeHtml(v);
+    let specsTimer = 0;
+    function scheduleSpecs() { clearTimeout(specsTimer); specsTimer = setTimeout(renderSpecs, 120); }
+    function renderSpecs() {
+      $('specs').innerHTML = '<thead><tr><th>Parameter</th><th>Home</th><th>Chat</th></tr></thead><tbody>' + specRows().map(r => r.group
+        ? `<tr class="group"><td colspan="3">${escapeHtml(r.group)}</td></tr>`
+        : `<tr class="${r.home !== r.chat ? 'is-different' : ''}"><td>${escapeHtml(r.label)}</td><td>${cell(r.home, r.color)}</td><td>${cell(r.chat, r.color)}</td></tr>`).join('') + '</tbody>';
+    }
+    function specsText() {
+      const lines = ['| Parameter | Home | Chat |', '| --- | --- | --- |'];
+      for (const r of specRows()) {
+        if (r.group) lines.push(`| **${r.group}** | | |`);
+        else lines.push(`| ${r.label}${r.home !== r.chat ? ' *' : ''} | ${r.home} | ${r.chat} |`);
+      }
+      lines.push('', '* differs between Home and Chat');
+      return lines.join('\n');
+    }
+    $('copySpecsBtn').onclick = async () => {
+      try { await navigator.clipboard.writeText(specsText()); toast('Specs copied as a table'); }
+      catch { toast('Copy failed'); }
+    };
+
+    // Video export panel.
+    const support = videoSupport();
+    $('videoSize').innerHTML = [...new Set(Object.values(VIDEO_SIZES).map(size => size.group))].map(group => `<optgroup label="${group}">` +
+      Object.entries(VIDEO_SIZES).filter(([, size]) => size.group === group).map(([key, size]) => `<option value="${key}"${key === '1080p' ? ' selected' : ''}>${size.label}</option>`).join('') + '</optgroup>').join('');
+    let videoAbort = null, videoUrl = '';
+    function updateVideoInfo() {
+      const method = $('videoMethod').value, fps = Number($('videoFps').value);
+      const frames = Math.round(state.loopLength * fps);
+      const screenName = active === 'home' ? 'Home' : 'Chat';
+      let text = method === 'frames'
+        ? `${screenName}, ${state.loopLength} s loop = ${frames} frames, H.264 MP4. Takes as long as your machine needs.`
+        : `${screenName}, records for ${state.loopLength} s in real time as ${support.recorderType || 'unsupported'}.`;
+      if (method === 'frames' && !support.frames) text = 'This browser has no WebCodecs video encoder. Use the real-time method.';
+      if (method === 'realtime' && !support.realtime) text = 'This browser cannot record the canvas.';
+      $('videoInfo').textContent = text;
+    }
+    ['videoMethod', 'videoFps', 'videoSize'].forEach(id => $(id).addEventListener('change', updateVideoInfo));
+    function toggleVideoPanel(open) {
+      $('videoPanel').hidden = !open;
+      $('videoBtn').setAttribute('aria-expanded', String(open));
+      if (open) updateVideoInfo();
+    }
+    $('videoBtn').onclick = () => toggleVideoPanel($('videoPanel').hidden);
+    $('videoClose').onclick = () => { if (videoAbort) videoAbort.abort(); toggleVideoPanel(false); };
+    $('videoPanel').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (videoAbort) { videoAbort.abort(); return; }
+      const wasPlaying = state.playing;
+      runtime.pause();
+      videoAbort = new AbortController();
+      $('videoStart').textContent = 'Cancel';
+      $('videoProgress').hidden = false; $('videoProgress').value = 0;
+      $('videoResult').textContent = 'Exporting…'; $('videoResult').classList.remove('error');
+      if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = ''; }
+      try {
+        const result = await exportBallFieldVideo({
+          method: $('videoMethod').value, settings: { ...state }, theme, sizeKey: $('videoSize').value,
+          fps: Number($('videoFps').value), signal: videoAbort.signal,
+          onProgress: value => { $('videoProgress').value = value; }
+        });
+        videoUrl = URL.createObjectURL(result.blob);
+        const name = `ball-field-${active}-${theme}-${result.size.width}x${result.size.height}-${result.fps}fps.${result.extension}`;
+        $('videoResult').innerHTML = `Done in ${result.seconds.toFixed(1)} s, ${(result.blob.size / 1048576).toFixed(1)} MB (${result.codec}). <a href="${videoUrl}" download="${name}">Download ${name}</a>`;
+        const a = document.createElement('a'); a.href = videoUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      } catch (error) {
+        $('videoResult').textContent = error.name === 'AbortError' ? 'Export cancelled.' : `Export failed: ${error.message}`;
+        if (error.name !== 'AbortError') $('videoResult').classList.add('error');
+      } finally {
+        videoAbort = null;
+        $('videoStart').textContent = 'Export';
+        $('videoProgress').hidden = true;
+        if (wasPlaying) runtime.play();
+      }
     });
-    const canvas = bg.canvas;
-    syncControls();
 
-    controls.forEach(([key]) => {
-      const input = el(key);
-      input.addEventListener("input", () => {
-        const value = Number(input.value);
-        states[activeState][key] = value;
-        el(`${key}Value`).textContent = value;
-        bg.update({ [key]: value });
-        if (key === "particles") updateReadout();
-        commit();
-      });
+    // Wheel and pinch zoom over the preview.
+    function setZoom(value) {
+      state.zoom = Math.min(100, Math.max(0, value));
+      runtime.update({ zoom: state.zoom });
+      inputs.zoom.input.value = state.zoom;
+      $('c-zoom-out').textContent = format(inputs.zoom.def, state.zoom);
+      scheduleLink();
+    }
+    stage.addEventListener('wheel', event => { event.preventDefault(); setZoom(state.zoom - event.deltaY * 0.02); }, { passive: false });
+    const pointers = new Map(); let pinch = 0;
+    // Only touches that start on the preview itself take part in pinch zoom. Capturing every pointer
+    // on the stage retargeted clicks away from the buttons that sit inside it.
+    stage.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || e.target !== runtime.canvas) return;
+      pointers.set(e.pointerId, e);
+      stage.setPointerCapture(e.pointerId);
     });
-
-    ["shape", "axis"].forEach(key => {
-      el(key).addEventListener("change", event => {
-        states[activeState][key] = event.target.value;
-        // update() regroups the flock toward a new shape and clears stale trails.
-        bg.update({ [key]: event.target.value });
-        commit();
-      });
+    stage.addEventListener('pointermove', e => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, e);
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+        if (pinch) setZoom(state.zoom + (d - pinch) * 0.08);
+        pinch = d;
+      }
     });
+    const release = e => { pointers.delete(e.pointerId); pinch = 0; };
+    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointercancel', release);
 
-    COLOR_KEYS.forEach(key => {
-      el(key).addEventListener("input", event => {
-        states[activeState].colors[theme][key] = event.target.value;
-        bg.update({ [key]: event.target.value });
-        commit();
-      });
-    });
-
-    transitionInput.addEventListener("change", () => {
-      transitionDuration = clamp(Number(transitionInput.value) || 0, 0, 5000);
-      transitionInput.value = transitionDuration;
-      app.style.setProperty("--dur", `${transitionDuration}ms`);
-      commit();
-    });
-
-    homeBtn.addEventListener("click", () => setActiveState("information"));
-    chatBtn.addEventListener("click", () => setActiveState("response"));
-    lightBtn.addEventListener("click", () => setTheme("light"));
-    darkBtn.addEventListener("click", () => setTheme("dark"));
-
-    overlayToggle.addEventListener("click", () => {
-      overlayVisible = !overlayVisible;
-      syncControls();
-      commit();
-    });
-
-    panelToggle.addEventListener("click", () => {
-      const isHidden = app.classList.toggle("is-panel-hidden");
-      panelToggle.textContent = isHidden ? "Show panel" : "Hide panel";
-      panelToggle.setAttribute("aria-expanded", String(!isHidden));
-      // The runtime follows its container with a ResizeObserver; refresh the active count afterwards.
-      requestAnimationFrame(updateReadout);
-    });
-
-    copyBtn.addEventListener("click", () => copyText(exportCode.value, "Snippet"));
-    copyPreviewBtn.addEventListener("click", savePreviewLink);
-
-    downloadBtn.addEventListener("click", saveModule);
-
-    refreshExport();
-    updateReadout();
-    addEventListener("resize", updateReadout);
+    buildControls();
+    applyTheme();
   </script>
 </body>
 </html>
