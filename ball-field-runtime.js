@@ -1,4 +1,4 @@
-// Ball Field runtime (v2).
+// Starling Murmuration runtime.
 // A square grid of balls placed in 3D, bent by scatter, displace, twist and rotation, all looping
 // seamlessly. Every position is a closed-form function of (ball index, loop progress), so the whole
 // animation runs in the vertex shader: the CPU only updates a handful of uniforms per frame and
@@ -8,8 +8,8 @@
 // createBallFieldRuntime with Function.prototype.toString(), so this function may reference only
 // itself, BALL_FIELD_EFFECTS, BALL_FIELD_DEFAULTS and browser globals.
 
-// Each effect is a full preset. "ballAction" reproduces the reference prototype (values measured from
-// its draw calls); "organic" is the first v2 motion: travelling waves and a twist around the vertical axis.
+// Each effect is a full preset. "ballAction" is a dense grid effect; "organic" has travelling waves
+// and a twist around the vertical axis.
 const BALL_FIELD_EFFECTS = Object.freeze({
   ballAction: Object.freeze({
     label: 'Ball Action',
@@ -82,9 +82,9 @@ function createBallFieldRuntime(el, options = {}) {
   const PROPERTIES = ['x', 'y', 'centerX', 'centerY', 'radius', 'random', 'diamond', 'rectangle', 'fastTop'];
   const AXES = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], xy: [1, 1, 0], xz: [1, 0, 1], yz: [0, 1, 1], xyz: [1, 1, 1] };
   const FIELD = 520, HALF = FIELD / 2, TAU = Math.PI * 2;
-  // Camera distance at zoom 1 in half-field units (measured from the reference: about 2.4), and how far
+  // Camera distance at zoom 1 in half-field units (about 2.4), and how far
   // the flat sheet bleeds past the screen edge in cover mode.
-  // Organic keeps the first v2 camera: a 40° field of view with 30% margin, about 3.57 half-fields away.
+  // Organic uses its own camera: a 40° field of view with 30% margin, about 3.57 half-fields away.
   const PERSPECTIVE = { ballAction: 2.4, organic: 1.3 / Math.tan(20 * Math.PI / 180) }, BLEED = 0.96;
   const FALLBACK_MAX_BALLS = 9000;
   const {
@@ -183,8 +183,7 @@ function createBallFieldRuntime(el, options = {}) {
     const perspective = organic ? PERSPECTIVE.organic : PERSPECTIVE.ballAction;
     const zoomFactor = Math.pow(2, (s.zoom - 50) / 12.5);
     const phase = progress * TAU;
-    // The X component is mirrored so a positive angle tips the top away (X) and the right edge away (Y),
-    // as in the reference.
+    // The X component is mirrored so a positive angle tips the top away (X) and the right edge away (Y).
     const axis = AXES[s.rotationAxis] || AXES.x;
     const angle = s.rotation * Math.PI / 180 + Math.round(s.rotationCycles) * phase;
     const spin = organic ? axisRotation(axis, -angle) : axisRotation([-axis[0], axis[1], axis[2]], angle);
@@ -328,7 +327,7 @@ function createBallFieldRuntime(el, options = {}) {
           a *= 1. - smoothstep(.15, .25, h) * (1. - smoothstep(.75, .85, h)) * attenuation * .95;
         }
         if (a <= 0.) discard;
-        // Lit sphere: a soft highlight up and to the left, like the reference's ball sprites.
+        // Lit sphere: a soft highlight up and to the left.
         float h = 1. - clamp(length(local - vec2(-.38, .38)) * 1.25, 0., 1.);
         vec3 shaded = mix(color, highlight, h * h * .85);
         result = vec4(shaded * a, a);

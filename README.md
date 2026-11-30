@@ -1,4 +1,4 @@
-# Murmuration: Ball Field Lab
+# Starling Murmuration
 
 An editor for an animated, seamlessly looping background made of a 3D grid of balls. You tune the look in
 the browser, then take it into an app as a small JavaScript module or as a video file.
@@ -162,9 +162,6 @@ Mobile sizes render at the device's CSS size and pixel ratio, so the video match
 
 ## Why it is fast
 
-Inspired by a colleague's "Ball Action" prototype and reimplemented from scratch (no code reused),
-because that version draws every ball on the CPU with Canvas 2D and reaches about 7 fps at 67,600 balls.
-
 - Every ball position is a closed-form function of (ball index, loop progress). The whole simulation
   runs in the vertex shader; the CPU sets a few uniforms and issues one instanced draw per frame.
 - No per-ball buffers: grid position and random seeds come from `gl_InstanceID`, so changing the grid
@@ -180,11 +177,6 @@ machine still need measuring in Activity Monitor or the browser's performance pa
 
 ## Limitations
 
-- Displace, twist, rotation, ball size and camera distance follow measurements of the reference
-  prototype, so the same slider values give the same shapes. Framing differs: this version scales the
-  flat sheet to cover the screen, so it appears about 1.35× larger.
-- Red, Green, Blue and Brightness properties need a source image and are not implemented yet.
-- Rotation axes `X15Z` and `XY15Z` are not implemented.
 - The Canvas 2D fallback caps drawing at about 9,000 balls and draws squares.
 
 ## Files

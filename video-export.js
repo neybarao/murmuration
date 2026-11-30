@@ -1,4 +1,4 @@
-// Video export for the Ball Field lab (editor only; not part of Download JS).
+// Video export for Starling Murmuration (editor only; not part of Download JS).
 // Records exactly one loop of one screen, background only: a separate runtime renders into an
 // off-screen canvas at the chosen size, so no editor UI can appear in the video.
 //

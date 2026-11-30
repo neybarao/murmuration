@@ -1,4 +1,4 @@
-// Browser checks for the Ball Field lab.
+// Browser checks for Starling Murmuration.
 // Usage: from the repo root, `node tests/ball-field-browser.cjs` (starts its own static server).
 // Needs Playwright with Chromium. Headless Chromium renders WebGL in software, so frame rates here
 // are not representative; the CPU time spent in our frame code is.
